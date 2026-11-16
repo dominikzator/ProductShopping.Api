@@ -41,6 +41,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProductShopping.UI.Shared",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProductShopping.UI.Selection", "ProductShopping.UI.Selection\ProductShopping.UI.Selection.csproj", "{D93F61E7-F545-45E7-98B8-6F6CD92EBE65}"
 EndProject
+Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "productshopping.ui.angular.client", "ProductShopping.UI.Angular\productshopping.ui.angular.client\productshopping.ui.angular.client.esproj", "{C4BB7460-B41E-75AD-FDBA-31B14604E00D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProductShopping.UI.Angular.Server", "ProductShopping.UI.Angular\ProductShopping.UI.Angular.Server\ProductShopping.UI.Angular.Server.csproj", "{0B3530C5-5276-45A9-9764-6D9A1D756483}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -99,6 +103,16 @@ Global
 		{D93F61E7-F545-45E7-98B8-6F6CD92EBE65}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D93F61E7-F545-45E7-98B8-6F6CD92EBE65}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D93F61E7-F545-45E7-98B8-6F6CD92EBE65}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C4BB7460-B41E-75AD-FDBA-31B14604E00D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C4BB7460-B41E-75AD-FDBA-31B14604E00D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C4BB7460-B41E-75AD-FDBA-31B14604E00D}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{C4BB7460-B41E-75AD-FDBA-31B14604E00D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C4BB7460-B41E-75AD-FDBA-31B14604E00D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C4BB7460-B41E-75AD-FDBA-31B14604E00D}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{0B3530C5-5276-45A9-9764-6D9A1D756483}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0B3530C5-5276-45A9-9764-6D9A1D756483}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0B3530C5-5276-45A9-9764-6D9A1D756483}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0B3530C5-5276-45A9-9764-6D9A1D756483}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -121,6 +135,8 @@ Global
 		{FB4BE4BC-A11B-41AD-94C1-D8376014426C} = {BF4654AC-1709-4EA8-9346-CD87C1688762}
 		{E43ABAE2-19AF-4AAF-9152-44BEDDB3BE15} = {BF4654AC-1709-4EA8-9346-CD87C1688762}
 		{D93F61E7-F545-45E7-98B8-6F6CD92EBE65} = {BF4654AC-1709-4EA8-9346-CD87C1688762}
+		{C4BB7460-B41E-75AD-FDBA-31B14604E00D} = {BF4654AC-1709-4EA8-9346-CD87C1688762}
+		{0B3530C5-5276-45A9-9764-6D9A1D756483} = {BF4654AC-1709-4EA8-9346-CD87C1688762}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {47039777-FC2E-46DD-AD0C-F547F4FA092B}

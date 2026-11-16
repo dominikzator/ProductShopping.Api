@@ -1,0 +1,34 @@
+[
+  {
+    "id": 1,
+    "name": "Klawiatura mechaniczna",
+    "description": "Kompaktowa klawiatura do pracy i grania.",
+    "categoryName": "Akcesoria",
+    "price": 299,
+    "rating": 4.7
+  },
+  {
+    "id": 2,
+    "name": "Monitor 27 cali",
+    "description": "Monitor QHD z wysoką częstotliwością odświeżania.",
+    "categoryName": "Monitory",
+    "price": 1199,
+    "rating": 4.8
+  },
+  {
+    "id": 3,
+    "name": "Mysz bezprzewodowa",
+    "description": "Lekka mysz z precyzyjnym sensorem.",
+    "categoryName": "Akcesoria",
+    "price": 189,
+    "rating": 4.5
+  },
+  {
+    "id": 4,
+    "name": "Słuchawki",
+    "description": "Wygodne słuchawki do codziennego użytkowania.",
+    "categoryName": "Audio",
+    "price": 349,
+    "rating": 4.3
+  }
+]

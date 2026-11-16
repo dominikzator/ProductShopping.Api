@@ -1,0 +1,60 @@
+:root {
+  color-scheme: dark;
+  --shop-bg: #101114;
+  --shop-surface: #181a20;
+  --shop-surface-raised: #20232b;
+  --shop-input-bg: #111318;
+  --shop-border: #30343e;
+  --shop-border-hover: #555b69;
+  --shop-text: #f2f3f7;
+  --shop-muted: #a0a6b5;
+  --shop-accent: #ff6258;
+  --shop-accent-hover: #ff7c73;
+  --shop-accent-soft: #302021;
+  --shop-radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--shop-bg);
+  color: var(--shop-text);
+  font-family: 'Segoe UI', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--shop-accent);
+  color: #101114;
+}
+
+:focus-visible {
+  outline: 2px solid var(--shop-accent);
+  outline-offset: 4px;
+}

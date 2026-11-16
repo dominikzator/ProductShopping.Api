@@ -152,7 +152,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("CorsDev", policy =>
     {
-        policy.WithOrigins("https://localhost:7277")
+        policy.WithOrigins("https://localhost:7277", "https://localhost:65247")
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -180,7 +180,7 @@ app.UseSwaggerUI(options =>
 app.UseSerilogRequestLogging();
 app.UseHttpsRedirection();
 
-app.UseCors();
+app.UseCors("CorsDev");
 
 app.UseAuthorization();
 
