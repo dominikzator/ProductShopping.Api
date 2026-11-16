@@ -578,3 +578,29 @@ h1 {
       padding-inline: 10px;
     }
 }
+
+
+/* Informacje o zapisie do koszyka. */
+.catalog .product-cart-feedback { min-width: 0; }
+.catalog .product-cart-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--shop-border-hover);
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.catalog .product-cart-notice.success { border-color: #365d47; background: #19281f; color: #a7e0ba; }
+.catalog .product-cart-notice.error { border-color: #80403b; background: #261a1c; color: #ffaaa3; }
+.catalog .product-cart-notice.login-required { border-color: #67532f; background: #292319; color: #f4d49a; }
+.catalog .product-cart-notice a { align-self: flex-start; color: #ff9b93; text-underline-offset: 3px; }
+.catalog .product-cart-notice a:focus-visible { outline: 2px solid var(--shop-accent); outline-offset: 3px; }
+.catalog .cart-spinner { display: inline-block; width: 14px; height: 14px; flex: 0 0 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: cart-spin 650ms linear infinite; }
+@keyframes cart-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .catalog .cart-spinner { animation: none; }
+}

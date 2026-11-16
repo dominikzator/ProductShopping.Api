@@ -1,0 +1,160 @@
+<section class="catalog">
+  <div class="catalog-heading">
+    <p class="eyebrow">ProductsShopping</p>
+    <h1>Produkty</h1>
+    <p class="catalog-description">Przeglądaj produkty i znajdź coś dla siebie.</p>
+    @if (!isLoading() && !errorMessage()) {
+    <p class="results-count">Wyświetlono: {{ products().length }} z {{ paginationMetadata()?.totalCount ?? 0 }} produktów</p>
+    }
+  </div>
+
+  <div class="catalog-layout">
+    <form class="filters" [formGroup]="filtersForm" (ngSubmit)="applyFilters()" aria-labelledby="filters-title">
+      <div class="filters-header"><h2 id="filters-title">Filtry</h2></div>
+      <div class="filter-group">
+        <label for="search">Szukaj produktu</label>
+        <input id="search" type="search" formControlName="search" placeholder="Nazwa produktu..." />
+      </div>
+      <div class="filter-group">
+        <label for="category">Kategoria</label>
+        <select id="category" formControlName="categoryName" [attr.aria-busy]="categoriesLoading()">
+          <option value="">Wszystkie kategorie</option>
+          @if (filtersForm.controls.categoryName.value && !categories().includes(filtersForm.controls.categoryName.value)) {
+          <option [value]="filtersForm.controls.categoryName.value">{{ filtersForm.controls.categoryName.value }}</option>
+          }
+          @for (category of categories(); track category) {
+          <option [value]="category">{{ category }}</option>
+          }
+        </select>
+        @if (categoriesLoading()) { <p class="field-hint" role="status">Ładowanie kategorii...</p> }
+        @if (categoriesError()) {
+        <p class="field-error" role="alert">{{ categoriesError() }}</p>
+        <button type="button" class="text-button" (click)="loadCategories()">Ponów pobieranie kategorii</button>
+        }
+      </div>
+      <fieldset class="filter-group">
+        <legend>Cena</legend>
+        <div class="filter-range">
+          <div class="filter-field"><label for="min-price">Od</label><input id="min-price" type="number" min="0" step="0.01" formControlName="minPrice" placeholder="0" /></div>
+          <div class="filter-field"><label for="max-price">Do</label><input id="max-price" type="number" min="0" step="0.01" formControlName="maxPrice" placeholder="Bez limitu" /></div>
+        </div>
+      </fieldset>
+      <fieldset class="filter-group">
+        <legend>Ocena</legend>
+        <div class="filter-range">
+          <div class="filter-field"><label for="min-rating">Od</label><input id="min-rating" type="number" min="0" max="5" step="0.1" formControlName="minRating" placeholder="0" /></div>
+          <div class="filter-field"><label for="max-rating">Do</label><input id="max-rating" type="number" min="0" max="5" step="0.1" formControlName="maxRating" placeholder="5" /></div>
+        </div>
+      </fieldset>
+      <div class="filter-group">
+        <label for="sort">Sortowanie</label>
+        <select id="sort" formControlName="sortBy">
+          <option value="Name">Nazwa</option>
+          <option value="Price">Cena</option>
+          <option value="Rating">Ocena</option>
+          <option value="Category">Kategoria</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="checkbox-label" for="descending"><input id="descending" type="checkbox" formControlName="sortDescending" /><span>Malejąco</span></label>
+      </div>
+      @if (filtersForm.invalid) {
+      <div class="filter-validation" role="alert">
+        @if (filtersForm.hasError('priceRange')) { <p>Cena „Od” nie może być większa niż cena „Do”.</p> }
+        @if (filtersForm.hasError('ratingRange')) { <p>Ocena „Od” nie może być większa niż ocena „Do”.</p> }
+        @if (filtersForm.controls.minPrice.invalid || filtersForm.controls.maxPrice.invalid) { <p>Cena nie może być ujemna.</p> }
+        @if (filtersForm.controls.minRating.invalid || filtersForm.controls.maxRating.invalid) { <p>Ocena musi być w zakresie od 0 do 5.</p> }
+      </div>
+      }
+      <div class="filter-actions">
+        <button type="submit" class="button button-primary" [disabled]="filtersForm.invalid">Zastosuj</button>
+        <button type="button" class="button button-secondary" (click)="clearFilters()">Wyczyść</button>
+      </div>
+    </form>
+
+    <div class="catalog-content" [attr.aria-busy]="isLoading()">
+      @if (isLoading()) {
+      <div class="status-panel" role="status">Ładowanie produktów...</div>
+      } @else if (errorMessage()) {
+      <div class="status-panel error" role="alert"><p>{{ errorMessage() }}</p><button type="button" class="button button-primary" (click)="reload()">Spróbuj ponownie</button></div>
+      } @else {
+      <div class="products-grid">
+        @for (product of products(); track product.id) {
+        <article class="product-card">
+          <div class="product-image">
+            @if (product.imageUrl) {
+            <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" decoding="async" />
+            } @else {
+            <div class="product-placeholder" aria-label="Brak zdjęcia produktu"><span aria-hidden="true">PS</span></div>
+            }
+          </div>
+          <div class="product-content">
+            <p class="product-category">{{ product.categoryName }}</p>
+            <h2 class="product-name">{{ product.name }}</h2>
+            <p class="product-description">{{ product.description }}</p>
+            <div class="product-footer">
+              <div class="product-price"><span class="price-label">Cena za sztukę</span><span class="price">{{ product.price | currency: 'PLN' : 'symbol' : '1.2-2' }}</span></div>
+              <div class="product-rating">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 2.25 2.98 6.04 6.67.97-4.83 4.71 1.14 6.65L12 17.48l-5.96 3.14 1.14-6.65-4.83-4.71 6.67-.97L12 2.25Z" /></svg>
+                <span><span class="rating-value">{{ product.rating | number: '1.1-1' }}</span><span class="rating-max"> / 5</span></span>
+              </div>
+            </div>
+            <div class="purchase-controls">
+              <div class="quantity-control" role="group" [attr.aria-label]="'Ilość: ' + product.name">
+                <button type="button" (click)="changeQuantity(product.id, -1)" [disabled]="cart.isAdding(product.id) || quantityFor(product.id) <= 1" [attr.aria-label]="'Zmniejsz ilość: ' + product.name">−</button>
+                <output [attr.aria-label]="'Wybrana ilość: ' + product.name">{{ quantityFor(product.id) }}</output>
+                <button type="button" (click)="changeQuantity(product.id, 1)" [disabled]="cart.isAdding(product.id)" [attr.aria-label]="'Zwiększ ilość: ' + product.name">+</button>
+              </div>
+              <button type="button" class="button button-primary cart-button"
+                [disabled]="cart.isAdding(product.id)"
+                [attr.aria-busy]="cart.isAdding(product.id)"
+                (click)="addToCart(product)">
+                @if (cart.isAdding(product.id)) {
+                  <span class="cart-spinner" aria-hidden="true"></span>
+                  Dodawanie...
+                } @else {
+                  Dodaj do koszyka
+                }
+              </button>
+            </div>
+            <div class="product-cart-feedback" aria-live="polite" aria-atomic="true">
+              @if (cartMessageFor(product.id); as message) {
+                <p class="product-cart-notice"
+                  [class.success]="message.kind === 'success'"
+                  [class.error]="message.kind === 'error'"
+                  [class.login-required]="message.kind === 'login-required'">
+                  <span>{{ message.text }}</span>
+                  @if (message.kind === 'login-required') {
+                    <a routerLink="/login">Przejdź do logowania</a>
+                  }
+                </p>
+              }
+            </div>
+          </div>
+        </article>
+        } @empty {
+        <div class="status-panel"><h2>Brak produktów</h2><p>Nie znaleziono produktów dla wybranych filtrów.</p></div>
+        }
+      </div>
+      }
+      @if (paginationMetadata(); as pagination) {
+      @if (pagination.totalPages > 1) {
+      <nav class="pagination" aria-label="Strony produktów">
+        <div class="pagination-buttons">
+          <button type="button" class="button button-secondary" [disabled]="isLoading() || currentQuery().pageNumber <= 1" (click)="goToPage(1)">« Pierwsza</button>
+          <button type="button" class="button button-secondary" [disabled]="isLoading() || currentQuery().pageNumber <= 1" (click)="goToPage(currentQuery().pageNumber - 1)">‹ Poprzednia</button>
+        </div>
+        <p class="pagination-info" role="status" aria-live="polite" aria-atomic="true">
+          @if (isLoading() || errorMessage()) { Żądana strona <span class="pagination-current">{{ currentQuery().pageNumber }}</span> }
+          @else { Strona <span class="pagination-current">{{ pagination.currentPage }}</span> z {{ pagination.totalPages }} }
+        </p>
+        <div class="pagination-buttons">
+          <button type="button" class="button button-secondary" [disabled]="isLoading() || currentQuery().pageNumber >= pagination.totalPages" (click)="goToPage(currentQuery().pageNumber + 1)">Następna ›</button>
+          <button type="button" class="button button-secondary" [disabled]="isLoading() || currentQuery().pageNumber >= pagination.totalPages" (click)="goToPage(pagination.totalPages)">Ostatnia »</button>
+        </div>
+      </nav>
+      }
+      }
+    </div>
+  </div>
+</section>

@@ -78,7 +78,6 @@
       } @else if (errorMessage()) {
       <div class="status-panel error" role="alert"><p>{{ errorMessage() }}</p><button type="button" class="button button-primary" (click)="reload()">Spróbuj ponownie</button></div>
       } @else {
-      @if (cartMessage()) { <p class="cart-message" role="status">{{ cartMessage() }}</p> }
       <div class="products-grid">
         @for (product of products(); track product.id) {
         <article class="product-card">
@@ -102,11 +101,34 @@
             </div>
             <div class="purchase-controls">
               <div class="quantity-control" role="group" [attr.aria-label]="'Ilość: ' + product.name">
-                <button type="button" (click)="changeQuantity(product.id, -1)" [disabled]="quantityFor(product.id) <= 1" [attr.aria-label]="'Zmniejsz ilość: ' + product.name">−</button>
+                <button type="button" (click)="changeQuantity(product.id, -1)" [disabled]="cart.isAdding(product.id) || quantityFor(product.id) <= 1" [attr.aria-label]="'Zmniejsz ilość: ' + product.name">−</button>
                 <output [attr.aria-label]="'Wybrana ilość: ' + product.name">{{ quantityFor(product.id) }}</output>
-                <button type="button" (click)="changeQuantity(product.id, 1)" [attr.aria-label]="'Zwiększ ilość: ' + product.name">+</button>
+                <button type="button" (click)="changeQuantity(product.id, 1)" [disabled]="cart.isAdding(product.id)" [attr.aria-label]="'Zwiększ ilość: ' + product.name">+</button>
               </div>
-              <button type="button" class="button button-primary cart-button" (click)="addToCart(product)">Dodaj do koszyka</button>
+              <button type="button" class="button button-primary cart-button"
+                [disabled]="cart.isAdding(product.id)"
+                [attr.aria-busy]="cart.isAdding(product.id)"
+                (click)="addToCart(product)">
+                @if (cart.isAdding(product.id)) {
+                  <span class="cart-spinner" aria-hidden="true"></span>
+                  Dodawanie...
+                } @else {
+                  Dodaj do koszyka
+                }
+              </button>
+            </div>
+            <div class="product-cart-feedback" aria-live="polite" aria-atomic="true">
+              @if (cartMessageFor(product.id); as message) {
+                <p class="product-cart-notice"
+                  [class.success]="message.kind === 'success'"
+                  [class.error]="message.kind === 'error'"
+                  [class.login-required]="message.kind === 'login-required'">
+                  <span>{{ message.text }}</span>
+                  @if (message.kind === 'login-required') {
+                    <a routerLink="/login">Przejdź do logowania</a>
+                  }
+                </p>
+              }
             </div>
           </div>
         </article>
