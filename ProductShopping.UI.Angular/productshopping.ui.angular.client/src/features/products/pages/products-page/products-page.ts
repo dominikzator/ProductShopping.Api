@@ -48,7 +48,7 @@ export class ProductsPage implements OnInit {
   readonly quantities = signal<Readonly<Record<number, number>>>({});
   readonly cartMessage = signal<string | null>(null);
   readonly currentQuery = signal<ProductsQuery>({
-    pageNumber: 1, pageSize: 10, sortBy: 'Name', sortDescending: false,
+    pageNumber: 1, pageSize: 12, sortBy: 'Name', sortDescending: false,
   });
 
   readonly filtersForm = new FormGroup({
@@ -215,7 +215,7 @@ export class ProductsPage implements OnInit {
     const sortBy = params.get('sortBy') ?? 'Name';
     return {
       pageNumber: positiveInteger('pageNumber', 1),
-      pageSize: positiveInteger('pageSize', 10),
+      pageSize: positiveInteger('pageSize', 12),
       search: params.get('search')?.trim() || undefined,
       categoryName: params.get('categoryName')?.trim() || undefined,
       minPrice, maxPrice, minRating, maxRating,
