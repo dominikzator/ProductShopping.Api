@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { EMPTY, expand, map, Observable, reduce } from 'rxjs';
-import { AddCartItemCommand, CartItem, CartPage } from '../models/cart-item';
+import { AddCartItemCommand, CartItem, CartPage, RemoveCartItemCommand } from '../models/cart-item';
 import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
@@ -11,6 +11,11 @@ export class CartApi {
 
   addItem(command: AddCartItemCommand): Observable<CartItem> {
     return this.http.post<CartItem>(this.url, command);
+  }
+
+  removeItem(command: RemoveCartItemCommand): Observable<void> {
+    // BaseApiController dla Result.Success() zwraca 204 No Content.
+    return this.http.delete<void>(this.url, { body: command });
   }
 
   getItems(pageNumber: number = 1): Observable<CartPage> {
@@ -26,20 +31,21 @@ export class CartApi {
     }));
   }
 
-  getTotalQuantity(): Observable<number> {
+  getAllItems(): Observable<readonly CartItem[]> {
     return this.getItems(1).pipe(
       expand(page => page.metadata.currentPage < page.metadata.totalPages
         ? this.getItems(page.metadata.currentPage + 1)
         : EMPTY, 1),
-      reduce((total, page) => {
-        const pageQuantity = page.data.reduce((sum, item) => {
-          if (!Number.isSafeInteger(item.quantity) || item.quantity < 0) {
-            throw new Error('Niepoprawna ilość w odpowiedzi koszyka.');
-          }
-          return sum + item.quantity;
-        }, 0);
-        return total + pageQuantity;
-      }, 0),
+      reduce((items: CartItem[], page) => [...items, ...page.data], [] as CartItem[]),
     );
+  }
+
+  getTotalQuantity(): Observable<number> {
+    return this.getAllItems().pipe(map(items => items.reduce((sum, item) => {
+      if (!Number.isSafeInteger(item.quantity) || item.quantity < 0) {
+        throw new Error('Niepoprawna ilość w odpowiedzi koszyka.');
+      }
+      return sum + item.quantity;
+    }, 0)));
   }
 }

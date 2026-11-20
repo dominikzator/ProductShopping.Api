@@ -11,4 +11,7 @@
     <None Remove="src\NewFolder1\**" />
     <TypeScriptConfiguration Remove="src\NewFolder1\**" />
   </ItemGroup>
+  <ItemGroup>
+    <Folder Include="src\features\cart\pages\cart-page\" />
+  </ItemGroup>
 </Project>

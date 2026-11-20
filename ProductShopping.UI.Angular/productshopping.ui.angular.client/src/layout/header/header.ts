@@ -1,13 +1,13 @@
 import { Component, DestroyRef, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthSession } from '../../core/auth/auth-session';
 import { CartStore } from '../../features/cart/data-access/cart-store';
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, RouterLinkActive],
   template: `
     <header class="store-header">
       <nav class="header-content" aria-label="Nawigacja główna">
@@ -17,23 +17,20 @@ import { CartStore } from '../../features/cart/data-access/cart-store';
         </a>
         <div class="header-actions">
           <div class="cart-group">
-            <div class="navigation-button cart-indicator" [class.cart-highlight]="highlight()"
-              [attr.aria-busy]="cart.countLoading()"
-              [attr.aria-label]="'Koszyk, liczba sztuk: ' + (cart.totalQuantity() ?? 'nieznana')"
-              role="group" title="Łączna liczba sztuk w koszyku. Widok koszyka dodamy osobno.">
+            <a class="navigation-button cart-indicator" routerLink="/cart" routerLinkActive="active" ariaCurrentWhenActive="page"
+              [class.cart-highlight]="highlight()" [attr.aria-busy]="cart.countLoading()"
+              [attr.aria-label]="'Przejdź do koszyka, liczba sztuk: ' + (cart.totalQuantity() ?? 'nieznana')">
               <svg class="cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H6" />
                 <circle cx="10" cy="20" r="1" /><circle cx="18" cy="20" r="1" />
               </svg>
               <span>Koszyk</span>
               <span #quantityBadge class="cart-badge" aria-hidden="true">
-                @if (cart.countLoading()) { … }
-                @else { {{ cart.totalQuantity() ?? '?' }} }
+                @if (cart.countLoading()) { … } @else { {{ cart.totalQuantity() ?? '?' }} }
               </span>
-            </div>
+            </a>
             @if (cart.countError()) {
-              <button class="counter-retry" type="button" (click)="cart.refreshQuantity()"
-                [title]="cart.countError() ?? ''" aria-label="Ponów odczyt liczby sztuk w koszyku">Ponów</button>
+              <button class="counter-retry" type="button" (click)="cart.refreshQuantity()" [title]="cart.countError() ?? ''" aria-label="Ponów odczyt liczby sztuk w koszyku">Ponów</button>
             }
           </div>
           <button class="navigation-button" type="button" disabled title="Zamówienia nie są jeszcze podłączone">Orders</button>
@@ -64,13 +61,14 @@ import { CartStore } from '../../features/cart/data-access/cart-store';
     .brand-accent { color: var(--shop-accent, #ff6258); }
     .header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; }
     button { font: inherit; cursor: pointer; }
-    .navigation-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 9px 14px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--shop-muted, #a4abba); font-size: 13px; }
+    .navigation-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 9px 14px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--shop-muted, #a4abba); font-size: 13px; text-decoration: none; }
     .navigation-button:disabled { opacity: .5; cursor: not-allowed; }
     .cart-group { display: flex; align-items: center; gap: 4px; }
-    .cart-indicator { cursor: default; transition: background-color 180ms ease, color 180ms ease; }
+    .cart-indicator { cursor: pointer; transition: background-color 180ms ease, color 180ms ease; }
+    .cart-indicator:hover, .cart-indicator.active { color: var(--shop-text, #f0f1f5); background: var(--shop-surface-raised, #242833); }
     .cart-icon { width: 18px; height: 18px; flex-shrink: 0; }
     .cart-badge { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 25px; height: 25px; padding: 0 7px; border-radius: 999px; background: var(--shop-accent, #ff6258); color: #171214; font-size: 12px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; transform-origin: center; }
-    .cart-highlight { background: #292319; color: #f4d49a; }
+    .cart-indicator.cart-highlight { background: #292319; color: #f4d49a; }
     .counter-retry { border: 0; padding: 6px; background: transparent; color: #ff9b93; font-size: 11px; text-decoration: underline; }
     .navigation-divider { width: 1px; height: 26px; margin: 0 10px; background: var(--shop-border, #30343e); }
     .auth-button { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 9px 17px; border: 1px solid transparent; border-radius: 4px; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-decoration: none; }
@@ -97,7 +95,6 @@ export class Header {
   private readonly destroyRef = inject(DestroyRef);
   private feedbackTimer?: ReturnType<typeof setTimeout>;
   private badgeAnimation?: Animation;
-
   @ViewChild('quantityBadge') private quantityBadge?: ElementRef<HTMLElement>;
 
   constructor() {
@@ -113,13 +110,11 @@ export class Header {
     });
     this.destroyRef.onDestroy(() => this.clearFeedback());
   }
-
   logout(): void {
     this.clearFeedback();
     this.session.logout();
     void this.router.navigateByUrl('/products');
   }
-
   private animateBadge(): void {
     this.badgeAnimation?.cancel();
     if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -132,7 +127,6 @@ export class Header {
       { transform: 'scale(1)' },
     ], { duration: 480, easing: 'ease-out' });
   }
-
   private clearFeedback(): void {
     if (this.feedbackTimer !== undefined) clearTimeout(this.feedbackTimer);
     this.badgeAnimation?.cancel();

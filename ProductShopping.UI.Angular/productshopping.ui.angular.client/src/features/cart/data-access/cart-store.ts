@@ -1,7 +1,7 @@
 import { DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { defer, finalize, Observable, Subject, Subscription, tap } from 'rxjs';
 import { AuthSession } from '../../../core/auth/auth-session';
-import { AddCartItemCommand, CartItem, CartItemSavedEvent } from '../models/cart-item';
+import { AddCartItemCommand, CartItem, CartItemSavedEvent, RemoveCartItemCommand } from '../models/cart-item';
 import { CartApi } from './cart-api';
 
 export class CartActionError extends Error {
@@ -39,53 +39,29 @@ export class CartStore {
     inject(DestroyRef).onDestroy(() => this.syncSubscription?.unsubscribe());
   }
 
-  isAdding(productId: number): boolean {
-    return this.pending().has(productId);
-  }
+  isAdding(productId: number): boolean { return this.pending().has(productId); }
 
   addItem(command: AddCartItemCommand): Observable<CartItem> {
-    return defer(() => {
-      const token = this.session.getToken();
-      if (!token) throw new CartActionError('login-required');
-      if (!Number.isSafeInteger(command.quantity) || command.quantity < 1) {
-        throw new CartActionError('invalid-quantity');
-      }
-      if (this.isAdding(command.productId)) throw new CartActionError('busy');
-      this.handleSession(token);
-      this.pending.update(ids => new Set([...ids, command.productId]));
-      return this.api.addItem(command).pipe(
-        tap(item => {
-          if (this.session.getToken() !== token) throw new CartActionError('session-changed');
-          this.savedSubject.next({ item, selectedQuantity: command.quantity });
-          // Osobne GET: błąd odczytu licznika nie zmienia udanego POST w błąd dodawania.
-          this.refreshQuantity(true);
-        }),
-        finalize(() => this.pending.update(ids => {
-          const next = new Set(ids);
-          next.delete(command.productId);
-          return next;
-        })),
-      );
+    return this.mutate(command.productId, command.quantity, () => this.api.addItem(command), item => {
+      this.savedSubject.next({ item, selectedQuantity: command.quantity });
     });
+  }
+
+  removeItem(command: RemoveCartItemCommand, productId: number): Observable<void> {
+    return this.mutate(productId, command.quantity, () => this.api.removeItem(command));
   }
 
   refreshQuantity(animateAfterSync = false): void {
     const token = this.session.getToken();
-    if (token !== this.activeToken) {
-      this.handleSession(token);
-      return;
-    }
+    if (token !== this.activeToken) { this.handleSession(token); return; }
     if (!token) return;
     const version = ++this.syncVersion;
     this.syncSubscription?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    // Nie pokazujemy nieaktualnej liczby jako nowego wyniku.
     this.count.set(null);
     this.syncSubscription = this.api.getTotalQuantity().pipe(
-      finalize(() => {
-        if (version === this.syncVersion) this.loading.set(false);
-      }),
+      finalize(() => { if (version === this.syncVersion) this.loading.set(false); }),
     ).subscribe({
       next: quantity => {
         if (version !== this.syncVersion || this.session.getToken() !== token) return;
@@ -97,6 +73,30 @@ export class CartStore {
         this.count.set(null);
         this.error.set('Nie udało się odczytać liczby sztuk w koszyku.');
       },
+    });
+  }
+
+  private mutate<T>(productId: number, quantity: number, request: () => Observable<T>, onSuccess?: (result: T) => void): Observable<T> {
+    return defer(() => {
+      const token = this.session.getToken();
+      if (!token) throw new CartActionError('login-required');
+      if (!Number.isSafeInteger(quantity) || quantity < 1) throw new CartActionError('invalid-quantity');
+      if (this.isAdding(productId)) throw new CartActionError('busy');
+      this.handleSession(token);
+      this.pending.update(ids => new Set([...ids, productId]));
+      return request().pipe(
+        tap(result => {
+          if (this.session.getToken() !== token) throw new CartActionError('session-changed');
+          onSuccess?.(result);
+          // Niezależny odczyt: błąd GET nie oznacza błędu udanego POST/DELETE.
+          this.refreshQuantity(true);
+        }),
+        finalize(() => this.pending.update(ids => {
+          const next = new Set(ids);
+          next.delete(productId);
+          return next;
+        })),
+      );
     });
   }
 

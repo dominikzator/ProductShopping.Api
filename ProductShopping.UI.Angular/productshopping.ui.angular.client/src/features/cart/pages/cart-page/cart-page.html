@@ -1,0 +1,79 @@
+<section class="cart-page">
+  <div class="page-heading">
+    <div><p class="eyebrow">ProductShopping</p><h1>Twój koszyk</h1><p class="subtitle">Zmień ilości lub usuń całe pozycje.</p></div>
+    <a class="button secondary" routerLink="/products">Wróć do produktów</a>
+  </div>
+  @if (!session.isLoggedIn()) {
+  <div class="status-panel"><h2>Zaloguj się, aby zobaczyć koszyk</h2><p>Koszyk jest przypisany do Twojego konta.</p><a class="button primary" routerLink="/login">Przejdź do logowania</a></div>
+  } @else {
+  <div class="messages" aria-live="polite" aria-atomic="true">
+    @if (successMessage()) { <p class="notice success">{{ successMessage() }}</p> }
+    @if (actionError()) { <p class="notice error">{{ actionError() }}</p> }
+  </div>
+  @if (isLoading()) {
+  <div class="status-panel" role="status">Ładowanie wszystkich pozycji koszyka...</div>
+  } @else if (readError() && items().length === 0) {
+  <div class="status-panel error" role="alert"><h2>Nie udało się odczytać koszyka</h2><p>{{ readError() }}</p><button class="button primary" type="button" (click)="reload()">Odśwież koszyk</button></div>
+  } @else {
+  @if (readError()) {
+  <div class="notice error" role="alert"><p>{{ readError() }}</p><p>Widoczny stan może być nieaktualny. Zmiany są zablokowane do czasu odświeżenia.</p><button class="button secondary" type="button" (click)="reload()" [disabled]="isRefreshing() || busyItemId() !== null">Odśwież koszyk</button></div>
+  }
+  @if (isRefreshing()) { <p class="refresh-status" role="status">Aktualizowanie pozycji i podsumowania...</p> }
+  @if (items().length === 0) {
+  <div class="status-panel"><h2>Twój koszyk jest pusty</h2><p>Dodaj produkty z katalogu, aby zobaczyć je tutaj.</p><a class="button primary" routerLink="/products">Przeglądaj produkty</a></div>
+  } @else {
+  <p class="results-count">Pozycji: {{ items().length }} / Łącznie sztuk: {{ totalQuantity() }}</p>
+  <div class="cart-layout" [attr.aria-busy]="isRefreshing() || busyItemId() !== null">
+    <div class="cart-items" role="list" aria-label="Pozycje koszyka">
+      @for (item of items(); track item.id) {
+      <article class="cart-item" role="listitem" [class.item-busy]="busyItemId() === item.id">
+        <div class="item-image">
+          @if (item.imageUrl) { <img [src]="item.imageUrl" [alt]="item.name" loading="lazy" decoding="async" /> }
+          @else { <span class="image-placeholder" aria-label="Brak zdjęcia produktu">PS</span> }
+        </div>
+        <div class="item-content">
+          <p class="category">{{ item.categoryName }}</p>
+          <h2>{{ item.name }}</h2>
+          <p class="rating">Ocena: {{ item.rating | number: '1.1-1' }} / 5</p>
+          <dl class="item-values">
+            <div><dt>Cena za sztukę</dt><dd>{{ item.unitPrice | currency: 'PLN' : 'symbol' : '1.2-2' }}</dd></div>
+            <div class="quantity-field">
+              <dt>Ilość</dt>
+              <dd>
+                <div class="quantity-control" role="group" [attr.aria-label]="'Ilość: ' + item.name">
+                  <button type="button" (click)="decrease(item)" [disabled]="controlsDisabled() || cart.isAdding(item.productId) || item.quantity <= 1" [attr.aria-label]="'Zmniejsz ilość: ' + item.name">−</button>
+                  <output [attr.aria-label]="'Liczba sztuk: ' + item.name">{{ item.quantity }}</output>
+                  <button type="button" (click)="increase(item)" [disabled]="controlsDisabled() || cart.isAdding(item.productId)" [attr.aria-label]="'Zwiększ ilość: ' + item.name">+</button>
+                </div>
+              </dd>
+            </div>
+            <div class="line-total"><dt>Wartość pozycji</dt><dd>{{ item.overallPrice | currency: 'PLN' : 'symbol' : '1.2-2' }}</dd></div>
+          </dl>
+          <div class="item-actions">
+            <button class="button danger" type="button" (click)="remove(item)" [disabled]="controlsDisabled() || cart.isAdding(item.productId)" [attr.aria-label]="'Usuń wszystkie sztuki produktu: ' + item.name">
+              {{ busyItemId() === item.id && busyOperation() === 'remove' ? 'Usuwanie...' : 'Usuń produkt' }}
+            </button>
+            @if (busyItemId() === item.id && busyOperation() !== 'remove') { <span class="saving" role="status">Zapisywanie ilości...</span> }
+            <span class="remove-hint">Usunięcie obejmuje wszystkie sztuki tej pozycji.</span>
+          </div>
+        </div>
+      </article>
+      }
+    </div>
+    <aside class="summary" [class.summary-stale]="isStale() || isRefreshing()" aria-labelledby="summary-title">
+      <h2 id="summary-title">Podsumowanie</h2>
+      <dl class="summary-values">
+        <div><dt>Liczba pozycji</dt><dd>{{ items().length }}</dd></div>
+        <div><dt>Liczba sztuk</dt><dd>{{ totalQuantity() }}</dd></div>
+        <div class="summary-total"><dt>Suma produktów</dt><dd>{{ productsTotal() | currency: 'PLN' : 'symbol' : '1.2-2' }}</dd></div>
+      </dl>
+      @if (isStale() || isRefreshing()) { <p class="summary-warning">Podsumowanie oczekuje na aktualizację z API.</p> }
+      <p class="summary-note">Podsumowanie nie uwzględnia ewentualnych kosztów dostawy.</p>
+      <button class="button primary checkout-button" type="button" disabled aria-describedby="checkout-note">Złóż zamówienie</button>
+      <p id="checkout-note" class="checkout-note">Składanie zamówień nie jest jeszcze dostępne.</p>
+    </aside>
+  </div>
+  }
+  }
+  }
+</section>

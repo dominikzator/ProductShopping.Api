@@ -6,6 +6,10 @@ export const routes: Routes = [
     loadComponent: () => import('../features/products/pages/products-page/products-page').then(module => module.ProductsPage),
   },
   {
+    path: 'cart',
+    loadComponent: () => import('../features/cart/pages/cart-page/cart-page').then(module => module.CartPage),
+  },
+  {
     path: 'login',
     loadComponent: () => import('../features/auth/pages/login-page/login-page').then(module => module.LoginPage),
   },
