@@ -13,6 +13,9 @@
     --ps-blazor-1: #512bd4;
     --ps-blazor-2: #9333ea;
     --ps-blazor-accent: #512bd4;
+    --ps-angular-1: #be123c;
+    --ps-angular-2: #e11d48;
+    --ps-angular-accent: #be123c;
     --ps-radius: 22px;
     --ps-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06);
     --ps-shadow-hover: 0 2px 4px rgba(15, 23, 42, .05), 0 24px 48px rgba(15, 23, 42, .12);
@@ -49,7 +52,7 @@ a { color: inherit; }
 }
 
 .topbar__inner {
-    max-width: 1280px;
+    max-width: 1560px;
     margin: 0 auto;
     padding: 14px 28px;
     display: flex;
@@ -120,7 +123,7 @@ a { color: inherit; }
 .page {
     flex: 1;
     width: 100%;
-    max-width: 1280px;
+    max-width: 1560px;
     margin: 0 auto;
     padding: 44px 28px 24px;
 }
@@ -172,7 +175,7 @@ a { color: inherit; }
 
 .panels {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 28px;
 }
 
@@ -192,6 +195,7 @@ a { color: inherit; }
 
 .panel--razor { --accent: var(--ps-razor-accent); --g1: var(--ps-razor-1); --g2: var(--ps-razor-2); --soft: #ecfeff; }
 .panel--blazor { --accent: var(--ps-blazor-accent); --g1: var(--ps-blazor-1); --g2: var(--ps-blazor-2); --soft: #f5f3ff; }
+.panel--angular { --accent: var(--ps-angular-accent); --g1: var(--ps-angular-1); --g2: var(--ps-angular-2); --soft: #fff1f2; }
 
 .panel:hover,
 .panel:focus-visible {
@@ -205,7 +209,7 @@ a { color: inherit; }
 .panel__art {
     position: relative;
     flex: 0 0 auto;
-    height: 360px;
+    height: 300px;
     display: grid;
     place-items: center;
     padding: 28px 24px;
@@ -370,7 +374,7 @@ a { color: inherit; }
 /* ---------- Footer ---------- */
 
 .footer {
-    max-width: 1280px;
+    max-width: 1560px;
     width: 100%;
     margin: 0 auto;
     padding: 20px 28px 28px;
@@ -386,6 +390,10 @@ a { color: inherit; }
 .error-page a { color: var(--ps-primary); }
 
 /* ---------- Responsive ---------- */
+
+@media (max-width: 1199px) {
+    .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 900px) {
     .panels { grid-template-columns: 1fr; gap: 22px; }
