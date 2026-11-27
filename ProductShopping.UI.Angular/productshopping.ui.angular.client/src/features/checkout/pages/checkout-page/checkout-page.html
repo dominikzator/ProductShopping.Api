@@ -1,0 +1,75 @@
+<section class="checkout-shell">
+  <header class="page-heading"><div><p class="eyebrow">ProductShopping / Zamówienie</p><h1>Realizacja zamówienia</h1><p>Podaj adres dostawy i przejdź do płatności Stripe.</p></div><a class="button secondary" routerLink="/cart">Wróć do koszyka</a></header>
+  @if (!session.isLoggedIn()) {
+  <div class="panel"><h2>Zaloguj się, aby kontynuować</h2><p>Po zalogowaniu wróć na stronę realizacji zamówienia.</p><a class="button primary" routerLink="/login">Zaloguj się</a></div>
+  } @else if (loading()) {
+  <div class="panel" role="status">Wczytywanie koszyka...</div>
+  } @else if (loadError()) {
+  <div class="panel" role="alert"><h2>Nie udało się odczytać danych</h2><p>{{ loadError() }}</p><button class="button primary" type="button" (click)="reload()">Spróbuj ponownie</button></div>
+  } @else {
+  @if (submitError()) { <div class="notice error" role="alert">{{ submitError() }}</div> }
+  @if (uncertain()) {
+  <div class="panel"><h2>Nie udało się potwierdzić wyniku zapisu</h2><p>Zamówienie mogło już powstać, a koszyk mógł zostać opróżniony. Nie ponawiamy automatycznie formularza.</p><p>Przed kolejną próbą sprawdź istniejące zamówienia w API lub skontaktuj się z obsługą sklepu.</p><a class="button secondary" routerLink="/cart">Sprawdź koszyk</a></div>
+  } @else if (existingOrder()) {
+  <div class="panel">
+    <p class="eyebrow">Zapisane zamówienie</p><h2>{{ existingOrder()?.orderNumber }}</h2><p>Zamówienie już istnieje. Nie trzeba tworzyć go ponownie.</p>
+    @if (resumeUrl()) { <button class="button primary" type="button" (click)="resume()">Wróć do tej samej płatności Stripe</button><p class="muted">Jeżeli poprzednia sesja wygasła, Stripe poinformuje o tym po jej otwarciu.</p> }
+    @else { <p>Brak zapisanego adresu płatności. Zachowaj numer zamówienia i skontaktuj się z obsługą.</p> }
+    @if (items().length > 0) { <hr /><p>Aktualny koszyk zawiera produkty. Możesz przygotować dla nich osobne zamówienie.</p><button class="button secondary" type="button" (click)="startSeparateOrder()">Przygotuj osobne zamówienie z obecnego koszyka</button> }
+  </div>
+  } @else if (items().length === 0) {
+  <div class="panel"><h2>Koszyk jest pusty</h2><p>Dodaj produkty przed złożeniem zamówienia.</p><a class="button primary" routerLink="/products">Przejdź do produktów</a></div>
+  } @else {
+  <div class="checkout-layout">
+    <form class="panel" [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="submitting()">
+      <h2>Adres dostawy</h2><p class="muted">Pola oznaczone * są wymagane.</p><div class="form-grid">
+        <div class="field wide">
+          <label for="street">Ulica *</label>
+          <input id="street" type="text" formControlName="street" autocomplete="street-address" maxlength="100" required [attr.aria-invalid]="invalid('street')" [attr.aria-describedby]="invalid('street') ? 'street-error' : null" />
+          @if (invalid('street')) { <small id="street-error" class="field-error">Uzupełnij pole. Maksymalnie 100 znaków.</small> }
+        </div>
+        <div class="field ">
+          <label for="buildingNumber">Numer budynku</label>
+          <input id="buildingNumber" type="text" formControlName="buildingNumber" autocomplete="off" maxlength="4" [attr.aria-invalid]="invalid('buildingNumber')" [attr.aria-describedby]="invalid('buildingNumber') ? 'buildingNumber-error' : null" />
+          @if (invalid('buildingNumber')) { <small id="buildingNumber-error" class="field-error">Maksymalnie 4 znaków.</small> }
+        </div>
+        <div class="field ">
+          <label for="apartmentNumber">Numer mieszkania</label>
+          <input id="apartmentNumber" type="text" formControlName="apartmentNumber" autocomplete="off" maxlength="3" [attr.aria-invalid]="invalid('apartmentNumber')" [attr.aria-describedby]="invalid('apartmentNumber') ? 'apartmentNumber-error' : null" />
+          @if (invalid('apartmentNumber')) { <small id="apartmentNumber-error" class="field-error">Maksymalnie 3 znaków.</small> }
+        </div>
+        <div class="field ">
+          <label for="city">Miasto *</label>
+          <input id="city" type="text" formControlName="city" autocomplete="address-level2" maxlength="50" required [attr.aria-invalid]="invalid('city')" [attr.aria-describedby]="invalid('city') ? 'city-error' : null" />
+          @if (invalid('city')) { <small id="city-error" class="field-error">Uzupełnij pole. Maksymalnie 50 znaków.</small> }
+        </div>
+        <div class="field ">
+          <label for="postalCode">Kod pocztowy *</label>
+          <input id="postalCode" type="text" formControlName="postalCode" autocomplete="postal-code" maxlength="20" required [attr.aria-invalid]="invalid('postalCode')" [attr.aria-describedby]="invalid('postalCode') ? 'postalCode-error' : null" />
+          @if (invalid('postalCode')) { <small id="postalCode-error" class="field-error">Uzupełnij pole. Maksymalnie 20 znaków.</small> }
+        </div>
+        <div class="field ">
+          <label for="country">Kraj *</label>
+          <input id="country" type="text" formControlName="country" autocomplete="country-name" maxlength="50" required [attr.aria-invalid]="invalid('country')" [attr.aria-describedby]="invalid('country') ? 'country-error' : null" />
+          @if (invalid('country')) { <small id="country-error" class="field-error">Uzupełnij pole. Maksymalnie 50 znaków.</small> }
+        </div>
+        <div class="field wide">
+          <label for="phoneNumber">Telefon</label>
+          <input id="phoneNumber" type="tel" formControlName="phoneNumber" autocomplete="tel" maxlength="20" [attr.aria-invalid]="invalid('phoneNumber')" [attr.aria-describedby]="invalid('phoneNumber') ? 'phoneNumber-error' : null" />
+          @if (invalid('phoneNumber')) { <small id="phoneNumber-error" class="field-error">Maksymalnie 20 znaków.</small> }
+        </div>
+      </div>
+      <div class="notice">Zamówienie powstanie przed przejściem do Stripe. Produkty zostaną przeniesione z koszyka do zamówienia.</div>
+      <button class="button primary submit-button" type="submit" [disabled]="submitting() || form.invalid">{{ submitting() ? 'Tworzenie zamówienia...' : 'Utwórz zamówienie i przejdź do płatności' }}</button>
+      <p class="muted">Dane karty podasz na stronie Stripe.</p>
+    </form>
+    <aside class="panel summary">
+      <h2>Podsumowanie</h2><ul class="order-lines">
+        @for (item of items(); track item.id) {
+        <li><div>{{ item.name }}<small>{{ item.quantity }} szt. × {{ item.unitPrice | currency:'PLN':'symbol':'1.2-2' }}</small></div><span>{{ item.overallPrice | currency:'PLN':'symbol':'1.2-2' }}</span></li> }
+      </ul><dl><div><dt>Liczba sztuk</dt><dd>{{ quantity() }}</dd></div><div class="total"><dt>Suma produktów</dt><dd>{{ total() | currency:'PLN':'symbol':'1.2-2' }}</dd></div></dl><p class="muted">Kwotę płatności ustala API. Widok nie dolicza kosztów dostawy.</p>
+    </aside>
+  </div>
+  }
+  }
+</section>

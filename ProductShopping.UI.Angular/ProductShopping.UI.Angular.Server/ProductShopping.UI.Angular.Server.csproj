@@ -7,6 +7,7 @@
     <SpaRoot>..\productshopping.ui.angular.client</SpaRoot>
     <SpaProxyLaunchCommand>npm start</SpaProxyLaunchCommand>
     <SpaProxyServerUrl>https://localhost:65247</SpaProxyServerUrl>
+    <UserSecretsId>7d2859dd-679a-4114-aaa4-cdbb2e795e01</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

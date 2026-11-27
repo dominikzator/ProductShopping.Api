@@ -1,0 +1,75 @@
+<section class="orders-page">
+  <header class="page-heading">
+    <div><p class="eyebrow">ProductShopping / Twoje konto</p><h1>Moje zamówienia</h1><p class="subtitle">Historia zakupów i płatności w jednym miejscu.</p></div>
+    <div class="page-actions">
+      <a class="button secondary" routerLink="/products">Produkty</a><a class="button secondary" routerLink="/cart">Koszyk</a>
+      @if (session.isLoggedIn()) { <button class="button secondary" type="button" (click)="reload()" [disabled]="loading() || busyId() !== null">Odśwież zamówienia</button> }
+    </div>
+  </header>
+  @if (!session.isLoggedIn()) {
+  <div class="status-panel"><h2>Zaloguj się, aby zobaczyć zamówienia</h2><p>Historia zakupów jest dostępna po zalogowaniu.</p><a class="button primary" routerLink="/login">Zaloguj się</a></div>
+  } @else if (loading()) {
+  <div class="status-panel" role="status">Ładowanie zamówień...</div>
+  } @else if (error()) {
+  <div class="status-panel error" role="alert"><h2>Nie udało się pobrać zamówień</h2><p>{{ error() }}</p><button class="button primary" type="button" (click)="reload()">Spróbuj ponownie</button></div>
+  } @else if (orders().length === 0) {
+  <div class="status-panel"><h2>Nie masz jeszcze zamówień</h2><p>Po złożeniu zamówienia zobaczysz je tutaj.</p><a class="button primary" routerLink="/products">Przeglądaj produkty</a></div>
+  } @else {
+  <div class="list-heading"><p>Wyświetlane: {{ firstResult() }}–{{ lastResult() }} z {{ metadata()?.totalCount }}</p><div class="legend"><span class="legend-paid">Zapłacone</span><span class="legend-unpaid">Niezapłacone</span></div></div>
+  <div class="orders-list" role="list" aria-label="Twoje zamówienia">
+    @for (order of orders(); track order.id) {
+    <article class="order-card" role="listitem" [class.is-paid]="isPaid(order.orderStatus)" [attr.aria-busy]="busyId() === order.id">
+      <header class="order-header">
+        <div><p class="order-date">{{ order.createdAt | date:'dd.MM.yyyy, HH:mm' }}</p><h2>{{ order.orderNumber }}</h2></div>
+        <span class="payment-badge" [class.badge-paid]="isPaid(order.orderStatus)" [class.badge-unpaid]="!isPaid(order.orderStatus)">{{ isPaid(order.orderStatus) ? 'Zapłacone' : 'Niezapłacone' }}</span>
+      </header>
+      <dl class="order-summary">
+        <div><dt>Status realizacji</dt><dd>{{ statusLabel(order.orderStatus) }}</dd></div>
+        <div><dt>Liczba sztuk</dt><dd>{{ quantity(order) }}</dd></div>
+        <div class="order-total"><dt>Wartość zamówienia</dt><dd>{{ total(order) | currency:'PLN':'symbol':'1.2-2' }}</dd></div>
+      </dl>
+      <details class="order-details">
+        <summary>Produkty i adres dostawy · {{ order.orderItems.length }} pozycji</summary>
+        <ul class="order-items">
+          @for (item of order.orderItems; track item.id) {
+          <li>
+            <div class="item-image">
+              @if (item.imageUrl) { <img [src]="item.imageUrl" [alt]="item.productName || 'Produkt'" loading="lazy" decoding="async" /> }
+              @else { <span aria-hidden="true">PS</span> }
+            </div>
+            <div class="item-info"><h3>{{ item.productName || 'Produkt #' + item.productId }}</h3><p>{{ item.quantity }} szt. × {{ item.unitPrice | currency:'PLN':'symbol':'1.2-2' }}</p></div>
+            <p class="item-total">{{ item.totalPrice | currency:'PLN':'symbol':'1.2-2' }}</p>
+          </li>
+          }
+        </ul>
+        <div class="delivery-address"><h3>Adres dostawy</h3><p>{{ order.street }} {{ order.buildingNumber }}@if (order.apartmentNumber) { / {{ order.apartmentNumber }} }<br />{{ order.postalCode }} {{ order.city }}<br />{{ order.country }}</p>@if (order.phoneNumber) { <p>Telefon: {{ order.phoneNumber }}</p> }</div>
+      </details>
+      @if (notices()[order.id]) { <p class="notice" role="status">{{ notices()[order.id] }}</p> }
+      <footer class="order-footer">
+        @if (isPaid(order.orderStatus)) { <p class="paid-note">Płatność została potwierdzona.</p> }
+        @else if (isPayable(order.orderStatus)) {
+        <p class="payment-note">Opłać istniejące zamówienie — bez ponownego składania.</p>
+        <div class="order-actions">
+          @if (readyUrls()[order.id]) {
+          <button class="button primary" type="button" (click)="openReadyPayment(order)" [disabled]="busyId() !== null">Otwórz przygotowaną płatność Stripe</button>
+          } @else {
+          <button class="button primary" type="button" (click)="retryPayment(order)" [disabled]="busyId() !== null || unresolved().has(order.id)">{{ busyId() === order.id && busyAction() === 'pay' ? 'Przygotowywanie płatności...' : unresolved().has(order.id) ? 'Wynik wymaga sprawdzenia' : 'Ponów płatność' }}</button>
+          }
+          <button class="button secondary" type="button" (click)="checkOrder(order)" [disabled]="busyId() !== null">{{ busyId() === order.id && busyAction() === 'check' ? 'Sprawdzanie...' : 'Sprawdź status' }}</button>
+        </div>
+        <p class="payment-note">Jeśli właśnie zakończyłeś płatność w Stripe, najpierw sprawdź status zamówienia. Nie opłacaj go drugi raz.</p>
+        @if (unresolved().has(order.id)) { <p class="warning-note">Wynik poprzedniej operacji może być nieznany. Nie ponawiamy jej automatycznie. Przed kolejną próbą sprawdź stan płatności.</p> }
+        } @else { <p class="payment-note">To zamówienie nie jest dostępne do opłacenia.</p> }
+      </footer>
+    </article>
+    }
+  </div>
+  @if ((metadata()?.totalPages ?? 0) > 1) {
+  <nav class="pagination" aria-label="Strony zamówień">
+    <button class="button secondary" type="button" (click)="goToPage((metadata()?.currentPage ?? 1) - 1)" [disabled]="busyId() !== null || (metadata()?.currentPage ?? 1) <= 1">Poprzednia</button>
+    <span aria-current="page">Strona {{ metadata()?.currentPage }} z {{ metadata()?.totalPages }}</span>
+    <button class="button secondary" type="button" (click)="goToPage((metadata()?.currentPage ?? 1) + 1)" [disabled]="busyId() !== null || (metadata()?.currentPage ?? 1) >= (metadata()?.totalPages ?? 1)">Następna</button>
+  </nav>
+  }
+  }
+</section>

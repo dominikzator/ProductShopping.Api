@@ -69,8 +69,8 @@
       </dl>
       @if (isStale() || isRefreshing()) { <p class="summary-warning">Podsumowanie oczekuje na aktualizację z API.</p> }
       <p class="summary-note">Podsumowanie nie uwzględnia ewentualnych kosztów dostawy.</p>
-      <button class="button primary checkout-button" type="button" disabled aria-describedby="checkout-note">Złóż zamówienie</button>
-      <p id="checkout-note" class="checkout-note">Składanie zamówień nie jest jeszcze dostępne.</p>
+      <button class="button primary checkout-button" type="button" (click)="goToCheckout()" [disabled]="controlsDisabled()" aria-describedby="checkout-note">Przejdź do realizacji</button>
+      <p id="checkout-note" class="checkout-note">Podaj adres dostawy w następnym kroku i przejdź do płatności Stripe.</p>
     </aside>
   </div>
   }

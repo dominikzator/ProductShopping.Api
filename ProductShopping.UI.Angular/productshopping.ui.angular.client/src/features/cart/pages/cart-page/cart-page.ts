@@ -1,7 +1,7 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize, map, Observable, Subscription } from 'rxjs';
 import { AuthSession } from '../../../../core/auth/auth-session';
 import { CartApi } from '../../data-access/cart-api';
@@ -18,6 +18,7 @@ type Operation = 'increase' | 'decrease' | 'remove';
   styleUrl: './cart-page.css',
 })
 export class CartPage {
+  private readonly router = inject(Router);
   readonly session = inject(AuthSession);
   readonly cart = inject(CartStore);
   private readonly api = inject(CartApi);
@@ -52,6 +53,12 @@ export class CartPage {
       this.actionRequest?.unsubscribe();
       this.readRequest?.unsubscribe();
     });
+  }
+
+  goToCheckout(): void {
+    if (!this.session.isLoggedIn() || this.controlsDisabled() || this.items().length === 0 ||
+        this.items().some(item => this.cart.isAdding(item.productId))) return;
+    void this.router.navigate(['/checkout']);
   }
 
   reload(): void {

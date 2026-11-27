@@ -5,20 +5,25 @@ import { SessionData } from './auth.models';
 @Injectable({ providedIn: 'root' })
 export class AuthSession {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly storageKey = 'product-shopping:auth-session:v1';
   private readonly state = signal<SessionData | null>(null);
   private timer?: ReturnType<typeof setTimeout>;
+
   readonly isLoggedIn = computed(() => this.state() !== null);
   readonly email = computed(() => this.state()?.email ?? '');
   readonly expiresAt = computed(() => this.state()?.expiresAt ?? null);
   readonly message = signal<string | null>(null);
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
+    if (this.browser) this.restoreSession();
+
     const recheck = () => { this.getToken(); };
     if (this.browser) {
       window.addEventListener('focus', recheck);
       document.addEventListener('visibilitychange', recheck);
     }
-    inject(DestroyRef).onDestroy(() => {
+    destroyRef.onDestroy(() => {
       this.clearTimer();
       if (this.browser) {
         window.removeEventListener('focus', recheck);
@@ -28,18 +33,21 @@ export class AuthSession {
   }
 
   start(token: string, email: string): void {
-    const payload = this.decodePayload(token);
-    const expiration = payload['exp'];
-    if (typeof expiration !== 'number' || !Number.isFinite(expiration)) {
-      throw new Error('Token z API nie zawiera poprawnego pola exp.');
-    }
-    const expiresAt = expiration * 1000;
-    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      throw new Error('API zwróciło token, który już wygasł.');
-    }
+    const session = this.createSession(token.trim(), email.trim());
     this.clearTimer();
-    this.state.set({ token, email, expiresAt });
+    this.state.set(session);
     this.message.set(null);
+    if (this.browser) {
+      try {
+        window.sessionStorage.setItem(this.storageKey, JSON.stringify({
+          version: 1,
+          token: session.token,
+          email: session.email,
+        }));
+      } catch {
+        this.message.set('Przeglądarka blokuje zapis sesji. Po odświeżeniu może być konieczne ponowne logowanie.');
+      }
+    }
     this.scheduleExpiration();
   }
 
@@ -56,10 +64,55 @@ export class AuthSession {
   logout(message: string | null = null): void {
     this.clearTimer();
     this.state.set(null);
+    this.removeStoredSession();
     this.message.set(message);
   }
 
+  private restoreSession(): void {
+    let raw: string | null;
+    try { raw = window.sessionStorage.getItem(this.storageKey); }
+    catch {
+      this.message.set('Nie można odczytać zapisanej sesji. Zaloguj się ponownie.');
+      return;
+    }
+    if (!raw) return;
+    try {
+      const value: unknown = JSON.parse(raw);
+      if (!value || typeof value !== 'object' || !('version' in value) || value.version !== 1 ||
+        !('token' in value) || typeof value.token !== 'string' ||
+        !('email' in value) || typeof value.email !== 'string') {
+        throw new Error('Niepoprawny zapis sesji.');
+      }
+      this.state.set(this.createSession(value.token.trim(), value.email.trim()));
+      this.scheduleExpiration();
+    } catch {
+      this.state.set(null);
+      this.removeStoredSession();
+      this.message.set('Zapisana sesja wygasła lub jest niepoprawna. Zaloguj się ponownie.');
+    }
+  }
+
+  private createSession(token: string, email: string): SessionData {
+    const payload = this.decodePayload(token);
+    const expiration = payload['exp'];
+    if (typeof expiration !== 'number' || !Number.isFinite(expiration)) {
+      throw new Error('Token z API nie zawiera poprawnego pola exp.');
+    }
+    const expiresAt = expiration * 1000;
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      throw new Error('Token wygasł. Zaloguj się ponownie.');
+    }
+    return { token, email, expiresAt };
+  }
+
+  private removeStoredSession(): void {
+    if (!this.browser) return;
+    try { window.sessionStorage.removeItem(this.storageKey); }
+    catch { /* Stan w pamięci został już wyczyszczony. */ }
+  }
+
   private scheduleExpiration(): void {
+    this.clearTimer();
     if (!this.browser) return;
     const session = this.state();
     if (!session) return;
@@ -68,7 +121,10 @@ export class AuthSession {
       this.logout('Sesja wygasła. Zaloguj się ponownie.');
       return;
     }
-    this.timer = setTimeout(() => this.scheduleExpiration(), Math.min(remaining, 2_147_000_000));
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      this.scheduleExpiration();
+    }, Math.min(remaining, 2_147_000_000));
   }
 
   private clearTimer(): void {

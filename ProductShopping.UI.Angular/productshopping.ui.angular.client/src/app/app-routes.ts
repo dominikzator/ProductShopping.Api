@@ -17,6 +17,19 @@ export const routes: Routes = [
     path: 'register',
     loadComponent: () => import('../features/auth/pages/register-page/register-page').then(module => module.RegisterPage),
   },
+  {
+    path: 'orders',
+    loadComponent: () => import('../features/orders/pages/orders-page/orders-page').then(m => m.OrdersPage),
+  },
+  {
+    path: 'checkout',
+    loadComponent: () => import('../features/checkout/pages/checkout-page/checkout-page').then(m => m.CheckoutPage),
+  },
+  ...(['success', 'cancel', 'failure'] as const).map(paymentView => ({
+    path: `OrderPayment/${paymentView}`,
+    data: { paymentView },
+    loadComponent: () => import('../features/checkout/pages/payment-result-page/payment-result-page').then(m => m.PaymentResultPage),
+  })),
   { path: '', pathMatch: 'full', redirectTo: 'products' },
   { path: '**', redirectTo: 'products' },
 ];

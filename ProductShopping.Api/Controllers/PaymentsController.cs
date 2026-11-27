@@ -24,10 +24,41 @@ public class PaymentsController(IPaymentsService paymentsService,
     [AllowAnonymous]
     public async Task<IActionResult> StripeWebhook()
     {
+        long? bodyPositionBeforeRead = Request.Body.CanSeek
+        ? Request.Body.Position
+        : null;
+
         var json = await new StreamReader(HttpContext.Request.Body).ReadToEndAsync();
         var signature = Request.Headers["Stripe-Signature"];
 
+        logger.LogInformation(
+            "Stripe webhook: BodyLength={BodyLength}, " +
+            "BodyPositionBeforeRead={BodyPositionBeforeRead}, " +
+            "SignatureHeaderCount={SignatureHeaderCount}, " +
+            "HasTimestamp={HasTimestamp}, HasV1={HasV1}",
+            json.Length,
+            bodyPositionBeforeRead,
+            Request.Headers["Stripe-Signature"].Count,
+            signature.Contains("t="),
+            signature.Contains("v1=")
+        );
+
         logger.LogInformation("Stripe Webhook callback");
+
+        var raw = Request.Headers["Stripe-Signature"].ToString();
+
+        logger.LogInformation(
+            "SigShape: Length={Length}, First2={First2}, Commas={Commas}, StartsWithT={StartsWithT}",
+            raw.Length,
+            raw.Length >= 2 ? raw[..2] : raw,
+            raw.Count(c => c == ','),
+            raw.StartsWith("t=", StringComparison.Ordinal)
+        );
+
+        logger.LogInformation(
+            "Headers: {Names}",
+            string.Join(", ", Request.Headers.Keys)
+        );
 
         try
         {

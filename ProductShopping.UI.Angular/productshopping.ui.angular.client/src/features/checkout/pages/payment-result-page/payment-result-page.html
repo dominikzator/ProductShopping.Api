@@ -1,0 +1,38 @@
+<section class="checkout-shell result-shell">
+  <p class="eyebrow">ProductShopping / Status płatności</p>
+  @if (!session.isLoggedIn()) {
+    <div class="panel"><h1>Zaloguj się, aby sprawdzić płatność</h1><p>Po zalogowaniu wróć pod ten sam adres. Nie twórz ponownie zamówienia.</p><a class="button primary" routerLink="/login">Zaloguj się</a></div>
+  } @else {
+    <div class="panel result-panel" [class.confirmed]="paid()" [attr.aria-busy]="checking()" aria-live="polite">
+      <h1>{{ heading() }}</h1>
+      @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+      @if (usingSavedReference()) { <p class="muted">Sprawdzamy ostatnie zamówienie zapisane w tej karcie przeglądarki.</p> }
+      @if (model(); as result) {
+        <p class="order-number">{{ result.order.orderNumber }}</p>
+        @if (paid()) { <p>API potwierdziło, że zamówienie przeszło etap opłacenia. Nie wykonuj ponownej płatności.</p> }
+        @else if (cancelled()) { <p>Zamówienie jest anulowane. Jeżeli widzisz obciążenie rachunku, skontaktuj się z obsługą sklepu.</p> }
+        @else if (stripePaid()) { <p>Stripe potwierdził płatność. Status zamówienia w sklepie oczekuje jeszcze na aktualizację. Nie płać ponownie.</p> }
+        @else if (expired()) { <p>Ta sesja płatności nie jest już aktywna. Zamówienie pozostaje zapisane. W sprawie dalszej płatności skontaktuj się z obsługą.</p> }
+        @else if (view() === 'cancel') { <p>Powrót ze Stripe nie anuluje automatycznie zamówienia. Jeśli płatność nie została zakończona, możesz wrócić do tej samej sesji, o ile jest nadal aktywna.</p> }
+        @else { <p>Nie mamy jeszcze potwierdzenia płatności. Sprawdź status przed podjęciem kolejnej próby.</p> }
+        <dl>
+          <div><dt>Numer zamówienia</dt><dd>{{ result.order.orderNumber }}</dd></div>
+          <div><dt>Status zamówienia</dt><dd>{{ result.order.orderStatus }}</dd></div>
+          @if (result.payment; as payment) {
+            <div><dt>Status płatności Stripe</dt><dd>{{ payment.paymentStatus }}</dd></div>
+            @if (payment.amount !== null) { <div class="total"><dt>Kwota sesji</dt><dd>{{ payment.amount | currency:payment.currency.toUpperCase():'symbol':'1.2-2' }}</dd></div> }
+          }
+        </dl>
+      }
+      @if (checking()) { <p class="muted" role="status">Odczytywanie statusu z API...</p> }
+      @else if (model() && !paid() && !expired() && !cancelled()) { <p class="muted">Możesz ponowić sprawdzenie. Odczyt statusu nie tworzy nowego zamówienia ani płatności.</p> }
+      <div class="result-actions">
+        @if (!paid()) { <button class="button secondary" type="button" (click)="reload()" [disabled]="checking()">Sprawdź status ponownie</button> }
+        @if (resumeUrl()) { <button class="button primary" type="button" (click)="resume()" [disabled]="checking()">Wróć do tej samej płatności Stripe</button> }
+        <a class="button secondary" routerLink="/orders">Moje zamówienia</a>
+        <a class="button secondary" routerLink="/products">Wróć do produktów</a>
+      </div>
+      @if (view() === 'cancel' && !paid()) { <p class="muted">Backend przeniósł pozycje z koszyka do zamówienia przed otwarciem Stripe. Nie dodajemy ich ponownie i nie tworzymy automatycznie kolejnego zamówienia.</p> }
+    </div>
+  }
+</section>
