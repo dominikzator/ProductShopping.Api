@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Product } from '../models/product';
 import { PagedResult } from '../../../app/shared/models/paged-result';
-import { environment } from '../../../environments/environment.development';
+import { environment } from '../../../environments/environment';
 import { ProductsQuery } from '../models/products-query';
 
 @Injectable({ providedIn: 'root' })
