@@ -1,8 +1,15 @@
 import { DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { defer, finalize, Observable, Subject, Subscription, tap } from 'rxjs';
-import { AuthSession } from '../../../core/auth/auth-session';
-import { AddCartItemCommand, CartItem, CartItemSavedEvent, RemoveCartItemCommand } from '../models/cart-item';
 import { CartApi } from './cart-api';
+import { AuthSession } from '../../../core/auth/auth-session';
+import { CartItemSavedEvent, AddCartItemCommand, CartItem, RemoveCartItemCommand } from '../models/cart-item';
+
+export interface CartItemRemovedEvent {
+  productId: number;
+  productName: string;
+  removedQuantity: number;
+  removedAll: boolean;
+}
 
 export class CartActionError extends Error {
   constructor(readonly kind: 'login-required' | 'busy' | 'invalid-quantity' | 'session-changed') {
@@ -17,6 +24,7 @@ export class CartStore {
   private readonly session = inject(AuthSession);
   private readonly pending = signal<ReadonlySet<number>>(new Set<number>());
   private readonly savedSubject = new Subject<CartItemSavedEvent>();
+  private readonly removedSubject = new Subject<CartItemRemovedEvent>();
   private readonly quantityUpdatedSubject = new Subject<number>();
   private readonly count = signal<number | null>(0);
   private readonly loading = signal(false);
@@ -29,6 +37,7 @@ export class CartStore {
   readonly countLoading = this.loading.asReadonly();
   readonly countError = this.error.asReadonly();
   readonly itemSaved$ = this.savedSubject.asObservable();
+  readonly itemRemoved$ = this.removedSubject.asObservable();
   readonly quantityUpdated$ = this.quantityUpdatedSubject.asObservable();
 
   constructor() {
@@ -39,7 +48,9 @@ export class CartStore {
     inject(DestroyRef).onDestroy(() => this.syncSubscription?.unsubscribe());
   }
 
-  isAdding(productId: number): boolean { return this.pending().has(productId); }
+  isAdding(productId: number): boolean {
+    return this.pending().has(productId);
+  }
 
   addItem(command: AddCartItemCommand): Observable<CartItem> {
     return this.mutate(command.productId, command.quantity, () => this.api.addItem(command), item => {
@@ -47,8 +58,19 @@ export class CartStore {
     });
   }
 
-  removeItem(command: RemoveCartItemCommand, productId: number): Observable<void> {
-    return this.mutate(productId, command.quantity, () => this.api.removeItem(command));
+  removeItem(
+    command: RemoveCartItemCommand,
+    productId: number,
+    details: { name: string; removedAll: boolean },
+  ): Observable<void> {
+    return this.mutate(productId, command.quantity, () => this.api.removeItem(command), () => {
+      this.removedSubject.next({
+        productId,
+        productName: details.name,
+        removedQuantity: command.quantity,
+        removedAll: details.removedAll,
+      });
+    });
   }
 
   refreshQuantity(animateAfterSync = false): void {
@@ -76,7 +98,12 @@ export class CartStore {
     });
   }
 
-  private mutate<T>(productId: number, quantity: number, request: () => Observable<T>, onSuccess?: (result: T) => void): Observable<T> {
+  private mutate<T>(
+    productId: number,
+    quantity: number,
+    request: () => Observable<T>,
+    onSuccess: (result: T) => void,
+  ): Observable<T> {
     return defer(() => {
       const token = this.session.getToken();
       if (!token) throw new CartActionError('login-required');
@@ -87,7 +114,7 @@ export class CartStore {
       return request().pipe(
         tap(result => {
           if (this.session.getToken() !== token) throw new CartActionError('session-changed');
-          onSuccess?.(result);
+          onSuccess(result);
           // Niezależny odczyt: błąd GET nie oznacza błędu udanego POST/DELETE.
           this.refreshQuantity(true);
         }),

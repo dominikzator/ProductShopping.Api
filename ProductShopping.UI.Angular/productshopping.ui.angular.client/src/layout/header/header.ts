@@ -125,10 +125,14 @@ export class Header {
       if (this.session.isLoggedIn()) this.pulseKey.update(value => value + 1);
     });
     this.cart.itemSaved$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ item, selectedQuantity }) => {
-      if (!this.session.isLoggedIn()) return;
-      this.dismissCartNotice();
-      this.cartNotice.set(`Dodano do koszyka: ${item.name} (${selectedQuantity} szt.).`);
-      this.noticeTimer = setTimeout(() => this.cartNotice.set(null), 3500);
+      this.showCartNotice(`Dodano do koszyka: ${item.name} (${selectedQuantity} szt.).`);
+    });
+    this.cart.itemRemoved$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ productName, removedQuantity, removedAll }) => {
+      this.showCartNotice(
+        removedAll
+          ? `Usunięto z koszyka: ${productName}.`
+          : `Zmniejszono ilość: ${productName} (−${removedQuantity} szt.).`,
+      );
     });
     effect(() => {
       this.session.getToken();
@@ -137,6 +141,12 @@ export class Header {
     this.destroyRef.onDestroy(() => { if (this.noticeTimer !== undefined) clearTimeout(this.noticeTimer); });
   }
   refreshCartCount(): void { this.cart.refreshQuantity(); }
+  private showCartNotice(text: string): void {
+    if (!this.session.isLoggedIn()) return;
+    this.dismissCartNotice();
+    this.cartNotice.set(text);
+    this.noticeTimer = setTimeout(() => this.cartNotice.set(null), 3500);
+  }
   dismissCartNotice(): void {
     if (this.noticeTimer !== undefined) { clearTimeout(this.noticeTimer); this.noticeTimer = undefined; }
     this.cartNotice.set(null);

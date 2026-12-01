@@ -86,7 +86,11 @@ export class CartPage {
     this.successMessage.set(null);
     const request: Observable<void> = operation === 'increase'
       ? this.cart.addItem({ productId: item.productId, quantity: 1 }).pipe(map(() => undefined))
-      : this.cart.removeItem({ cartItemId: item.id, quantity: operation === 'remove' ? item.quantity : 1 }, item.productId);
+      : this.cart.removeItem(
+        { cartItemId: item.id, quantity: operation === 'remove' ? item.quantity : 1 },
+        item.productId,
+        { name: item.name, removedAll: operation === 'remove' },
+      );
 
     this.actionRequest = request.pipe(finalize(() => {
       this.busyItemId.set(null);
@@ -94,7 +98,6 @@ export class CartPage {
     })).subscribe({
       next: () => {
         if (this.session.getToken() !== token) return;
-        this.successMessage.set(operation === 'remove' ? `Usunięto całą pozycję: ${item.name}.` : `Zmieniono ilość: ${item.name}.`);
         this.isStale.set(true);
         this.load(token, false);
       },

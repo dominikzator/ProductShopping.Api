@@ -29,7 +29,7 @@
           @if (invalid('street')) { <small id="street-error" class="field-error">Uzupełnij pole. Maksymalnie 100 znaków.</small> }
         </div>
         <div class="field ">
-          <label for="buildingNumber">Numer budynku</label>
+          <label for="buildingNumber">Numer budynku *</label>
           <input id="buildingNumber" type="text" formControlName="buildingNumber" autocomplete="off" maxlength="4" [attr.aria-invalid]="invalid('buildingNumber')" [attr.aria-describedby]="invalid('buildingNumber') ? 'buildingNumber-error' : null" />
           @if (invalid('buildingNumber')) { <small id="buildingNumber-error" class="field-error">Maksymalnie 4 znaków.</small> }
         </div>
@@ -54,7 +54,7 @@
           @if (invalid('country')) { <small id="country-error" class="field-error">Uzupełnij pole. Maksymalnie 50 znaków.</small> }
         </div>
         <div class="field wide">
-          <label for="phoneNumber">Telefon</label>
+          <label for="phoneNumber">Telefon *</label>
           <input id="phoneNumber" type="tel" formControlName="phoneNumber" autocomplete="tel" maxlength="20" [attr.aria-invalid]="invalid('phoneNumber')" [attr.aria-describedby]="invalid('phoneNumber') ? 'phoneNumber-error' : null" />
           @if (invalid('phoneNumber')) { <small id="phoneNumber-error" class="field-error">Maksymalnie 20 znaków.</small> }
         </div>

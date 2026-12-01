@@ -196,10 +196,6 @@ export class ProductsPage implements OnInit {
     this.cart.addItem({ productId: product.id, quantity }).pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: item => this.setCartMessage(product.id, {
-        kind: 'success',
-        text: `Zapisano produkt w koszyku. Ilość tej pozycji: ${item.quantity}.`,
-      }),
       error: (error: unknown) => this.setCartMessage(product.id, this.describeCartError(error)),
     });
   }
